@@ -1,0 +1,236 @@
+# nonebot_plugin_openai_qq_chat 配置示例
+# 复制为 config.yaml 后，按需填写 API Key / Base URL / 模型名。
+#
+# 设计说明：
+# - providers: 连接哪个 OpenAI 兼容服务
+# - models: 可供机器人使用的模型列表
+# - active_model: 当前默认使用的模型别名，需在配置文件中修改
+# - moderation*: 输入/输出内容审查配置
+#
+# 常见命令：
+# - /当前模型
+
+# 系统提示词。会作为 system/developer instructions 发给模型。
+openai_system_prompt: "你是一个简洁、可靠的 QQ 机器人助手。"
+
+# 请求超时秒数。
+openai_timeout: 30.0
+
+# 全局默认输出 token 上限。
+# 实际发给模型时，参数名由 provider/model 的 token_limit_param 决定：
+# - chat.completions 常见为 max_tokens 或 max_completion_tokens
+# - responses 常见为 max_output_tokens
+openai_max_tokens: 4096
+
+# 每个会话保留多少轮上下文。0 表示不保留历史。
+openai_max_history_pairs: 5
+
+# 当前启用的模型别名，必须存在于 models 中。
+# 示例默认使用 GPT-5，走 responses 接口。
+active_model: gpt-5-fast
+
+providers:
+  # 官方 OpenAI
+  openai:
+    api_key: "sk-xxxxx"
+    base_url: "https://api.openai.com/v1"
+    timeout: 30.0
+
+    # 不同服务兼容层对 token 参数名不完全一致。
+    token_limit_param: max_completion_tokens
+
+    # 默认附加请求头 / query / body。
+    # 适合接入需要自定义 Header 或扩展参数的代理服务。
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+
+    # 某些接口不支持部分参数时，可在 provider 级统一禁用。
+    # 例如：["reasoning_effort", "temperature"]
+    disabled_request_params: []
+
+  # DeepSeek OpenAI 兼容接口
+  deepseek:
+    api_key: "sk-xxxxx"
+    base_url: "https://api.deepseek.com/v1"
+    timeout: 30.0
+    token_limit_param: max_tokens
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+  # 豆包 Ark OpenAI 兼容接口
+  # model 一般不是公开模型名，而是你在火山控制台创建的 endpoint id。
+  doubao:
+    api_key: "xxxxxx"
+    base_url: "https://ark.cn-beijing.volces.com/api/v3"
+    timeout: 30.0
+    token_limit_param: max_tokens
+    extra_headers: {}
+    extra_query: {}
+
+    # 示例：部分豆包模型支持通过额外 body 关闭思维链/思考。
+    # 如果你的供应商不支持，可删掉这段或移动到具体 model 下。
+    extra_body:
+      thinking:
+        type: disabled
+    disabled_request_params: []
+
+  # 自建代理 / 第三方兼容网关
+  proxy:
+    api_key: "sk-xxxxx"
+    base_url: "https://your-proxy.example.com/v1"
+    timeout: 30.0
+    token_limit_param: max_tokens
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+models:
+  # 标准 GPT 文本/多模态模型，走 chat.completions。
+  gpt-4o-chat:
+    provider: openai
+    model: gpt-4o
+    multimodal: true
+
+    # 可选值：
+    # - chat_completions
+    # - responses
+    api_mode: chat_completions
+
+    # 推理强度；仅部分推理模型支持。
+    reasoning_effort:
+
+    # 若不填，继承全局 openai_max_tokens。
+    token_limit:
+    token_limit_param: max_tokens
+
+    # 常见采样参数；留空表示不传。
+    temperature:
+    top_p:
+
+    # model 级配置会覆盖 provider 级同名配置。
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+
+    # 某个模型单独不支持某参数时，在这里禁用。
+    disabled_request_params: []
+
+  # GPT-5 示例，走 responses。
+  gpt-5-fast:
+    provider: openai
+    model: gpt-5-mini
+    multimodal: true
+    api_mode: responses
+    reasoning_effort: minimal
+    token_limit_param: max_output_tokens
+    temperature:
+    top_p:
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+  # DeepSeek 常规聊天
+  deepseek-chat:
+    provider: deepseek
+    model: deepseek-chat
+    multimodal: false
+    api_mode: chat_completions
+    token_limit_param: max_tokens
+    temperature:
+    top_p:
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+  # DeepSeek 推理模型
+  # 如果服务端不接受 reasoning_effort，可加入 disabled_request_params。
+  deepseek-reasoner:
+    provider: deepseek
+    model: deepseek-reasoner
+    multimodal: false
+    api_mode: chat_completions
+    reasoning_effort: low
+    token_limit_param: max_tokens
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+  # 豆包 Endpoint 示例
+  doubao-chat:
+    provider: doubao
+    model: ep-xxxxxxxxxxxxxxxx
+    multimodal: false
+    api_mode: chat_completions
+    token_limit_param: max_tokens
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+  # 代理服务上的自定义模型
+  custom-proxy-model:
+    provider: proxy
+    model: your-model-name
+    multimodal: false
+    api_mode: chat_completions
+    token_limit_param: max_tokens
+    extra_headers: {}
+    extra_query: {}
+    extra_body: {}
+    disabled_request_params: []
+
+moderation:
+  # 是否启用内容审查
+  enabled: true
+
+  # 审查用户输入 / 模型输出
+  check_input: true
+  check_output: true
+
+  # 启用本地关键词 / 正则规则
+  local_rules_enabled: true
+
+  # 启用远程审核模型
+  remote_enabled: true
+
+  # true: 远程审核失败也阻断
+  # false: 远程审核失败时按降级逻辑处理
+  remote_force: false
+
+  # 远程审核使用哪个 provider，需存在于 moderation_providers 中
+  remote_provider: qwen_guard
+  remote_timeout: 1.2
+
+  # 命中审查后的回复文案
+  block_message_input: "你好，这个问题我暂时无法处理，请稍后再试。"
+  block_message_output: "当前回复因内容安全策略未返回。"
+
+  # 本地规则文件
+  keyword_file: moderation_keywords.yaml
+
+  # 图片策略：
+  # - allow: 允许图片进入主模型
+  # - block: 收到图片直接拦截
+  image_policy: allow
+
+moderation_providers:
+  qwen_guard:
+    provider: qwen_guard
+    api_key: "xxxxxx"
+    base_url: "https://ai.gitee.com/v1"
+    model: "Qwen3Guard-Gen-0.6B"
+    timeout: 1.2
+
+  openai_moderation:
+    provider: openai_moderation
+    api_key: "sk-xxxxx"
+    base_url: "https://api.openai.com/v1"
+    model: "omni-moderation-latest"
+    timeout: 1.2

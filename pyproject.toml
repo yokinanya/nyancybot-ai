@@ -1,0 +1,71 @@
+[project]
+name = "nyancybot-ai"
+version = "0.1.0"
+description = "nyancybot-ai"
+readme = "README.md"
+requires-python = ">=3.10, <4.0"
+dependencies = [
+    "nonebot2[fastapi]>=2.4.4",
+    "nonebot2[aiohttp]>=2.4.4",
+    "nonebot-adapter-qq>=1.6.7",
+    "nonebot-plugin-orm[default]>=0.8.3",
+    "nonebot-plugin-localstore>=0.7",
+    "openai>=1.66.3,<2.0.0",
+    "pyyaml>=6.0.3",
+]
+
+[project.optional-dependencies]
+dev = ["ruff"]
+
+[tool.nonebot]
+plugin_dirs = ["src/plugins"]
+builtin_plugins = []
+
+[tool.nonebot.adapters]
+nonebot-adapter-qq = [{ name = "QQ", module_name = "nonebot.adapters.qq" }]
+"@local" = []
+
+[tool.nonebot.plugins]
+"@local" = []
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+# For more rules, see https://docs.astral.sh/ruff/rules/.
+select = ["E", "F", "W", "I", "C4", "UP"]
+ignore = []
+allowed-confusables = [
+    "，",
+    "。",
+    "“",
+    "”",
+    "：",
+    "；",
+    "？",
+    "！",
+    "【",
+    "】",
+    "《",
+    "》",
+    "…",
+    "—",
+    "（",
+    "）",
+    "、",
+]
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "ruff>=0.15.5",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
